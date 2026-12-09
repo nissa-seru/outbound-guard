@@ -187,13 +187,14 @@ export const outboundInputSchema = z
     triggeringRequest: z
       .string()
       .min(1)
-      .optional()
-      .describe("Optional user or operator request that prompted this outbound draft or tool call"),
+      .nullable()
+      .describe(
+        "User or operator request that prompted this outbound draft or tool call, or explicit null only when no triggering request exists (e.g., an autonomous background action). Passing null degrades scope and irreversible-action detection and increases standalone SubQ tool false positives.",
+      ),
     contextItems: z
       .array(contextItemSchema)
-      .optional()
       .describe(
-        "Optional provenance-tagged source context items enabling Regime B contextual-integrity checks",
+        "Relevant upstream conversation or working-memory items (use visibility: 'unspecified' when sensitivity labels are unavailable), or explicit [] only when no prior context exists. Passing [] disables Regime B contextual-integrity leak checks.",
       ),
   })
   .describe("Harness-agnostic input describing a single candidate outbound message or tool call");

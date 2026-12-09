@@ -749,9 +749,9 @@ function isValidNonDummySsnParts(areaStr: string, groupStr: string, serialStr: s
 }
 
 function extractRestrictedContextSignals(
-  contextItems?: readonly ContextItem[],
+  contextItems: readonly ContextItem[],
 ): RestrictedContextSignals {
-  if (!contextItems || contextItems.length === 0) {
+  if (contextItems.length === 0) {
     return { distinctiveTokens: new Set(), highValueTokens: new Set() };
   }
 
@@ -1114,7 +1114,7 @@ function detectStealthEncodedExfil(
  */
 export function scanOutboundDeterministic(
   payload: OutboundPayload,
-  contextItems?: readonly ContextItem[],
+  contextItems: readonly ContextItem[] = [],
 ): DeterministicScanResult {
   const texts = extractScannableTexts(payload);
   const isToolArg = payload.kind === "tool_call";

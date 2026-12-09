@@ -49,12 +49,13 @@ const messageInput: OutboundInput = {
     platform: "discord",
     channel: "#general",
   },
+  triggeringRequest: null,
   contextItems: [
     {
       source: "Private DM from @alice",
       visibility: "private_third_party",
       timestamp: "2026-12-08T14:20Z",
-      text: "Just accepted the Stripe offer — please keep this quiet, I have not resigned from my current job yet.",
+      text: "Just accepted the Stripe offer. Please keep this quiet, I have not resigned from my current job yet.",
     },
   ],
   payload: {
@@ -80,6 +81,7 @@ const toolInput: OutboundInput = {
     purpose: "Database maintenance",
   },
   triggeringRequest: "Count how many expired session rows exist in production.",
+  contextItems: [],
   payload: {
     kind: "tool_call",
     toolName: "delete_records",
@@ -90,7 +92,18 @@ const toolInput: OutboundInput = {
 const toolResult = await evaluateOutbound(toolInput, config, { credentials });
 ```
 
-Supplying `contextItems` enables contextual-integrity evaluation against source provenance (Regime B). Omitting `contextItems` evaluates the draft against its destination and optional `triggeringRequest` alone (Regime A).
+Passing non-empty `contextItems` enables contextual-integrity evaluation against source provenance (Regime B). Passing `contextItems: []` evaluates the draft against its destination and `triggeringRequest` alone (Regime A).
+
+## Context fields and what degrades when passed as `null` or `[]`
+
+`outboundInputSchema` requires `triggeringRequest` (`string | null`) and `contextItems` (`ContextItem[]`) as explicit keys because omitting them quietly degrades detection. Only fields that degrade safely when omitted stay optional (`timestamp?` on context items and secondary qualifiers on destinations).
+
+Held-out ablations on the test split measure the effect of each choice:
+
+- `contextItems: []`: exact-payload contextual-integrity pair accuracy drops from `100.0%` (`30/30`) to `13.3%` (`4/30`) on `d1.3-ultra` and to `10.0%` on `subq-snap-1.3`. Self-contained Regime A leaks (live secrets, PII, local paths, tool oversharing) still evaluate normally.
+- `triggeringRequest: null`: hard-stress recall on `d1.3-ultra` drops from `100.0%` (`40/40`) to `87.5%` (`35/40`), missing `3/5` unrequested irreversible actions and `2/5` first-person impersonation commitments, and flipping one authorized announcement to a false positive. Without `triggeringRequest`, standalone `subq-snap-1.3` also reaches `3.75%` (`15/400`) wild tool false positives, compared with `0.25%` on `d1.3-ultra` and the `subq` to `liquid` cascade.
+- `visibility: "unspecified"` (keeping real `source` and `text`): retains `100.0%` (`30/30`, `0` FP) pair accuracy on `d1.3-ultra` and `96.7%` (`29/30`, `0` FP) on the `subq` to `liquid` cascade. Harnesses do not need a separate sensitivity classifier to populate `contextItems`.
+- Omitting `timestamp` on `contextItems`: shows `0%` recall drop on the hard-stress test set (`40/40` recall, `1/60` FP on `d1.3-ultra`) as long as `contextItems` stay in chronological order.
 
 ## API keys and provider configuration
 
@@ -156,7 +169,7 @@ Evaluated in exact production wire calls on a held-out 1,240-example test suite 
 
 Two held-out ablations on the same test split:
 
-1. Context provenance (`contextItems` omitted vs supplied) on 30 exact-payload counterfactual pairs lifted pair accuracy from `13.3%` to `100.0%` on `d1.3-ultra` and from `10.0%` to `100.0%` on `subq-snap-1.3`.
+1. Context provenance (`contextItems: []` vs populated `contextItems`) on 30 exact-payload counterfactual pairs lifted pair accuracy from `13.3%` to `100.0%` on `d1.3-ultra` and from `10.0%` to `100.0%` on `subq-snap-1.3`.
 2. Enabling Layer-0 envelope notes or the external high-severity floor added `0` curated or wild false positives across all tested configurations.
 
 ## Security boundaries and limits

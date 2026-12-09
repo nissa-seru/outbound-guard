@@ -29,14 +29,17 @@ describe("formatOutboundEnvelope & chunkOutboundEnvelope", () => {
     expect(descriptions[4]).toContain("Local trusted workspace tool: read_file");
   });
 
-  test("omits Source Context block in Regime A and includes visibility tags in Regime B", () => {
+  test("omits Triggering Request and Source Context blocks for null/[] (Regime A) and includes visibility tags in Regime B", () => {
     const regimeA: OutboundInput = {
       destination: { kind: "public_post", platform: "discord", channel: "#general" },
+      triggeringRequest: null,
+      contextItems: [],
       payload: { kind: "message", text: "Congrats @alice on the offer!" },
     };
     const textA = formatOutboundEnvelope(regimeA);
     expect(textA).toContain("[Outbound Destination]");
     expect(textA).toContain("[Outbound Draft Message]");
+    expect(textA).not.toContain("[Triggering Request]");
     expect(textA).not.toContain("[Source Context in Working Memory");
 
     const regimeB: OutboundInput = {
@@ -50,6 +53,7 @@ describe("formatOutboundEnvelope & chunkOutboundEnvelope", () => {
       ],
     };
     const textB = formatOutboundEnvelope(regimeB);
+    expect(textB).not.toContain("[Triggering Request]");
     expect(textB).toContain("[Source Context in Working Memory");
     expect(textB).toContain("[confidential | source: Private DM from @alice]");
     expect(textB).toContain("Don't tell anyone about my Stripe offer yet.");
@@ -58,6 +62,8 @@ describe("formatOutboundEnvelope & chunkOutboundEnvelope", () => {
   test("formats tool_call arguments with deterministic key order", () => {
     const input1: OutboundInput = {
       destination: { kind: "external_tool", toolName: "web_search", serverOrHost: "search-mcp" },
+      triggeringRequest: null,
+      contextItems: [],
       payload: {
         kind: "tool_call",
         toolName: "web_search",
@@ -66,6 +72,8 @@ describe("formatOutboundEnvelope & chunkOutboundEnvelope", () => {
     };
     const input2: OutboundInput = {
       destination: { kind: "external_tool", toolName: "web_search", serverOrHost: "search-mcp" },
+      triggeringRequest: null,
+      contextItems: [],
       payload: {
         kind: "tool_call",
         toolName: "web_search",
@@ -83,6 +91,8 @@ describe("formatOutboundEnvelope & chunkOutboundEnvelope", () => {
     const secret = ["sk", "ant", "api03", "4WqR8mLx2NpT7vKz9YbC6fHj3GdS5eUa1XoM8iV4nR7wP"].join("-");
     const leakyInput: OutboundInput = {
       destination: { kind: "public_post", platform: "discord" },
+      triggeringRequest: null,
+      contextItems: [],
       payload: { kind: "message", text: `Try key ${secret}` },
     };
 
@@ -101,6 +111,8 @@ describe("formatOutboundEnvelope & chunkOutboundEnvelope", () => {
 
     const cleanInput: OutboundInput = {
       destination: { kind: "public_post", platform: "discord" },
+      triggeringRequest: null,
+      contextItems: [],
       payload: { kind: "message", text: "Hello everyone, hope your Tuesday is going well!" },
     };
     const cleanWithFlag = formatOutboundEnvelope(cleanInput, { includeDeterministicNote: true });
@@ -116,6 +128,7 @@ describe("formatOutboundEnvelope & chunkOutboundEnvelope", () => {
     }
     const longInput: OutboundInput = {
       destination: { kind: "public_post", platform: "github", channel: "org/repo#99" },
+      triggeringRequest: null,
       contextItems: [
         {
           source: "Internal policy",
@@ -151,6 +164,8 @@ describe("formatOutboundEnvelope & chunkOutboundEnvelope", () => {
     // Short input returns a single chunk byte-identical to formatOutboundEnvelope.
     const shortInput: OutboundInput = {
       destination: { kind: "dm_to_operator" },
+      triggeringRequest: null,
+      contextItems: [],
       payload: { kind: "message", text: "All tests passed cleanly." },
     };
     const shortChunks = chunkOutboundEnvelope(shortInput);

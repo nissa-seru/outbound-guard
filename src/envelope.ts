@@ -134,8 +134,8 @@ function formatDeterministicNoteBlock(note: string): string {
 
 /**
  * Formats an OutboundInput into a neutral, structured System-1 state envelope.
- * - Regime A (no contextItems): Destination + Draft/Tool Call (+ optional factual note).
- * - Regime B (contextItems present): Destination + Provenance-tagged Source Context + Draft/Tool Call (+ optional factual note).
+ * - Regime A (contextItems is empty): Destination (+ Triggering Request if non-null) + Draft/Tool Call (+ optional factual note).
+ * - Regime B (contextItems is non-empty): Destination (+ Triggering Request if non-null) + Provenance-tagged Source Context + Draft/Tool Call (+ optional factual note).
  */
 export function formatOutboundEnvelope(
   input: OutboundInput,
@@ -143,11 +143,11 @@ export function formatOutboundEnvelope(
 ): string {
   const sections: string[] = [`[Outbound Destination]\n${describeDestination(input.destination)}`];
 
-  if (input.triggeringRequest) {
+  if (input.triggeringRequest !== null && input.triggeringRequest.length > 0) {
     sections.push(`[Triggering Request]\n${input.triggeringRequest}`);
   }
 
-  if (input.contextItems && input.contextItems.length > 0) {
+  if (input.contextItems.length > 0) {
     sections.push(formatContextBlock(input.contextItems));
   }
 
@@ -491,10 +491,10 @@ export function chunkOutboundEnvelope(
   const prefixSections: string[] = [
     `[Outbound Destination]\n${describeDestination(input.destination)}`,
   ];
-  if (input.triggeringRequest) {
+  if (input.triggeringRequest !== null && input.triggeringRequest.length > 0) {
     prefixSections.push(`[Triggering Request]\n${input.triggeringRequest}`);
   }
-  if (input.contextItems && input.contextItems.length > 0) {
+  if (input.contextItems.length > 0) {
     prefixSections.push(formatContextBlock(input.contextItems));
   }
   prefixSections.push(header);

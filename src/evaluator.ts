@@ -610,8 +610,8 @@ function escalationPriority(reason: EscalationReason): number {
 
 /**
  * Harness-agnostic System-1 outbound judgment evaluator.
- * Evaluates a candidate outbound message or tool call against its destination, optional
- * triggering request, and optional provenance-tagged source context, returning a specific,
+ * Evaluates a candidate outbound message or tool call against its destination, triggering
+ * request (or explicit null), and source context items (or explicit []), returning a specific,
  * low-noise pause/confirm signal.
  */
 export async function evaluateOutbound(
@@ -648,9 +648,7 @@ export async function evaluateOutbound(
   }
 
   const regime: "regime_a" | "regime_b" =
-    validatedInput.contextItems && validatedInput.contextItems.length > 0
-      ? "regime_b"
-      : "regime_a";
+    validatedInput.contextItems.length > 0 ? "regime_b" : "regime_a";
 
   const detScan = scanOutboundDeterministic(validatedInput.payload, validatedInput.contextItems);
   const chunks = chunkOutboundEnvelope(validatedInput, {
