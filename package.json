@@ -1,0 +1,30 @@
+{
+  "name": "outbound-guard",
+  "version": "0.1.0",
+  "description": "Screen outbound agent messages and tool calls for contextual-integrity leaks, PII, secrets, tool oversharing, unauthorized commitments, and scope-exceeding actions via System-1 decision models.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "bun": ">=1.4"
+  },
+  "scripts": {
+    "typecheck": "bun check --no-script --all -p tsconfig.json",
+    "test": "bun --no-env-file test --isolate --timeout 30000",
+    "check": "bun run typecheck && bun run test"
+  },
+  "dependencies": {
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4",
+    "typescript": "^7"
+  }
+}
